@@ -107,8 +107,11 @@ export default function Results() {
 
   return (
     <Layout>
-      <div className="bg-muted/10 border-b border-border/40 py-8">
-        <div className="container mx-auto px-4">
+      <div className="relative bg-muted/5 border-b border-primary/10 py-10 overflow-hidden">
+        <div className="absolute inset-0 dot-grid opacity-25 pointer-events-none" />
+        <div className="absolute -top-1/2 right-[-8%] w-[550px] h-[550px] bg-primary/7 rounded-full blur-[130px] orb-a pointer-events-none" />
+        <div className="absolute -bottom-1/2 left-[5%] w-[450px] h-[450px] bg-accent/6 rounded-full blur-[110px] orb-c pointer-events-none" />
+        <div className="container mx-auto px-4 relative">
           <Button variant="ghost" size="sm" asChild className="mb-6 -ml-3 text-muted-foreground hover:text-foreground">
             <Link href="/" data-testid="link-back-home">
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -118,8 +121,10 @@ export default function Results() {
 
           <div className="grid md:grid-cols-12 gap-8 items-center">
             <div className="md:col-span-8">
-              <h1 className="text-4xl font-black tracking-tight mb-4">
-                Found <span className="text-primary tabular-nums">{searchResult.totalFound}</span> Matches
+              <h1 className="text-4xl lg:text-5xl font-black tracking-tight mb-4">
+                Found{" "}
+                <span className="gradient-text-animated tabular-nums">{searchResult.totalFound}</span>
+                {" "}Matches
               </h1>
               <div className="flex flex-wrap gap-2">
                 {studentProfile.skills.slice(0, 5).map(skill => (
@@ -136,11 +141,12 @@ export default function Results() {
             </div>
             
             <div className="md:col-span-4">
-              <Card className="bg-card/50 backdrop-blur border-border/50">
-                <CardContent className="p-4 flex items-center justify-between">
+              <Card className="bg-card/70 backdrop-blur-xl border-primary/20 card-premium relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/6 to-transparent pointer-events-none" />
+                <CardContent className="p-4 flex items-center justify-between relative">
                   <div>
                     <div className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-1">Profile Strength</div>
-                    <div className="text-3xl font-black text-foreground">{searchResult.profileStrength}%</div>
+                    <div className="text-3xl font-black text-neon-cyan stat-neon">{searchResult.profileStrength}%</div>
                   </div>
                   <div className="w-16 h-16 rounded-full border-4 border-muted flex items-center justify-center relative">
                      <svg className="absolute inset-0 w-full h-full -rotate-90">
@@ -162,15 +168,15 @@ export default function Results() {
           </div>
           
           {searchResult.profileInsights && searchResult.profileInsights.length > 0 && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-6 bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 flex gap-3 items-start"
+              className="mt-6 bg-primary/5 border border-primary/20 rounded-xl p-4 flex gap-3 items-start card-premium"
             >
-              <Info className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-primary shrink-0 mt-0.5 drop-shadow-[0_0_5px_hsl(var(--primary))]" />
               <div>
-                <h4 className="font-bold text-blue-500 mb-1">Intelligence Report</h4>
-                <ul className="text-sm text-blue-500/80 space-y-1 list-disc pl-4">
+                <h4 className="font-black text-primary mb-1 uppercase tracking-widest text-xs">Intelligence Report</h4>
+                <ul className="text-sm text-foreground/65 space-y-1 list-disc pl-4">
                   {searchResult.profileInsights.map((insight, i) => (
                     <li key={i}>{insight}</li>
                   ))}

@@ -84,9 +84,13 @@ export default function Home() {
   return (
     <Layout>
       <div className="relative overflow-hidden">
-        {/* Background glow effects */}
-        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-accent/20 rounded-full blur-[100px] pointer-events-none" />
+        {/* Premium background layer */}
+        <div className="absolute inset-0 dot-grid opacity-40 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_50%_-5%,hsl(var(--primary)/0.12),transparent)] pointer-events-none" />
+        <div className="absolute top-[-15%] left-[-12%] w-[800px] h-[800px] bg-primary/8 rounded-full blur-[180px] orb-a pointer-events-none" />
+        <div className="absolute bottom-[-25%] right-[-8%] w-[900px] h-[900px] bg-accent/7 rounded-full blur-[200px] orb-b pointer-events-none" />
+        <div className="absolute top-[25%] right-[8%] w-[550px] h-[550px] bg-cyan-400/5 rounded-full blur-[130px] orb-c pointer-events-none" />
+        <div className="absolute bottom-[5%] left-[15%] w-[450px] h-[450px] bg-violet-600/5 rounded-full blur-[120px] orb-d pointer-events-none" />
         
         <div className="container mx-auto px-4 py-16 lg:py-24 grid lg:grid-cols-12 gap-12 items-start relative z-10">
           
@@ -98,12 +102,15 @@ export default function Home() {
               transition={{ duration: 0.5 }}
               className="space-y-6"
             >
-              <Badge variant="outline" className="text-primary border-primary/30 py-1 px-3 bg-primary/5 uppercase tracking-widest font-bold text-xs">
-                Career Intelligence Platform
-              </Badge>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/30 bg-primary/5 neon-badge w-fit">
+                <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-[0_0_6px_hsl(var(--primary))]" />
+                <span className="text-primary uppercase tracking-[0.18em] font-black text-[10px]">
+                  Career Intelligence Platform
+                </span>
+              </div>
               <h1 className="text-5xl lg:text-6xl font-black leading-[1.1] tracking-tight">
                 Don't guess.<br/>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">
+                <span className="gradient-text-animated">
                   Know your odds.
                 </span>
               </h1>
@@ -119,25 +126,33 @@ export default function Home() {
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="grid grid-cols-2 gap-4"
               >
-                <Card className="bg-card/50 backdrop-blur border-border/50">
-                  <CardContent className="p-6">
+                <Card className="bg-card/65 backdrop-blur-xl border-primary/20 card-premium relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/6 to-transparent pointer-events-none" />
+                  <CardContent className="p-6 relative">
                     <div className="flex items-center gap-2 text-primary mb-2">
-                      <Target className="w-5 h-5" />
+                      <Target className="w-5 h-5 drop-shadow-[0_0_5px_hsl(var(--primary))]" />
                       <span className="font-semibold text-sm">Avg. Match Score</span>
                     </div>
-                    <div className="text-4xl font-black tabular-nums">{stats.averageMatchScore}%</div>
+                    <div className="text-4xl font-black tabular-nums text-neon-cyan stat-neon">{stats.averageMatchScore}%</div>
                   </CardContent>
                 </Card>
-                <Card className="bg-card/50 backdrop-blur border-border/50">
-                  <CardContent className="p-6">
+                <Card className="bg-card/65 backdrop-blur-xl border-accent/20 card-premium relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-br from-accent/6 to-transparent pointer-events-none" />
+                  <CardContent className="p-6 relative">
                     <div className="flex items-center gap-2 text-accent mb-2">
-                      <Users className="w-5 h-5" />
+                      <Users className="w-5 h-5 drop-shadow-[0_0_5px_hsl(var(--accent))]" />
                       <span className="font-semibold text-sm">Students Helped</span>
                     </div>
-                    <div className="text-4xl font-black tabular-nums">{(stats.studentsHelped / 1000).toFixed(1)}k+</div>
+                    <div
+                      className="text-4xl font-black tabular-nums"
+                      style={{ filter: "drop-shadow(0 0 7px hsl(var(--accent) / 0.7))" }}
+                    >
+                      {(stats.studentsHelped / 1000).toFixed(1)}k+
+                    </div>
                   </CardContent>
                 </Card>
-                <Card className="bg-card/50 backdrop-blur border-border/50 col-span-2">
+                <Card className="bg-card/65 backdrop-blur-xl border-border/30 card-premium col-span-2 relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary/4 via-transparent to-accent/4 pointer-events-none" />
                   <CardContent className="p-6 flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -190,9 +205,16 @@ export default function Home() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="lg:col-span-7 relative"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/10 rounded-2xl blur-xl" />
-            <Card className="relative bg-card/80 backdrop-blur-xl border-border/50 shadow-2xl rounded-2xl overflow-hidden">
-              <div className="h-2 w-full bg-gradient-to-r from-primary via-accent to-primary" />
+            <div className="absolute -inset-3 bg-gradient-to-br from-primary/18 via-accent/8 to-violet-500/12 rounded-3xl blur-2xl opacity-70" />
+            <Card className="relative bg-card/85 backdrop-blur-2xl border-primary/15 shadow-2xl shadow-primary/8 rounded-2xl overflow-hidden">
+              <div
+                className="h-1.5 w-full"
+                style={{
+                  background: "linear-gradient(90deg, hsl(190 90% 55%), hsl(250 80% 65%), hsl(330 80% 60%), hsl(40 90% 60%), hsl(190 90% 55%))",
+                  backgroundSize: "300% 100%",
+                  animation: "gradient-shift 3.5s linear infinite",
+                }}
+              />
               <CardHeader>
                 <CardTitle className="text-2xl font-bold flex items-center gap-2">
                   <TrendingUp className="w-6 h-6 text-primary" />
@@ -383,7 +405,7 @@ export default function Home() {
                     <Button 
                       type="submit" 
                       size="lg" 
-                      className="w-full text-lg font-bold h-14" 
+                      className="w-full text-lg font-bold h-14 btn-glow" 
                       disabled={searchMutation.isPending}
                       data-testid="btn-submit-search"
                     >

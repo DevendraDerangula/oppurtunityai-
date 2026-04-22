@@ -149,3 +149,111 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
+
+/* ============================================================
+   PREMIUM UI — Heavy Graphics, Animations & Glow Effects
+   ============================================================ */
+
+@keyframes orb-float-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25%  { transform: translate(28px, -55px) scale(1.06); }
+  50%  { transform: translate(-22px, -85px) scale(0.94); }
+  75%  { transform: translate(-38px, -18px) scale(1.04); }
+}
+
+@keyframes orb-float-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-55px, 42px) scale(1.08); }
+  66% { transform: translate(38px, -32px) scale(0.93); }
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50%       { background-position: 100% 50%; }
+}
+
+@keyframes neon-pulse-glow {
+  0%, 100% { opacity: 0.6; }
+  50%       { opacity: 1; }
+}
+
+/* Grid / dot patterns */
+.dot-grid {
+  background-image: radial-gradient(circle, hsl(var(--primary) / 0.16) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.line-grid {
+  background-image:
+    linear-gradient(hsl(var(--primary) / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--primary) / 0.06) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* Floating orb animation classes */
+.orb-a { animation: orb-float-a 14s ease-in-out infinite; }
+.orb-b { animation: orb-float-b 19s ease-in-out infinite; }
+.orb-c { animation: orb-float-a 11s ease-in-out infinite reverse; }
+.orb-d { animation: orb-float-b 22s ease-in-out infinite reverse; }
+
+/* Animated gradient text */
+.gradient-text-animated {
+  background: linear-gradient(
+    135deg,
+    hsl(var(--primary)),
+    hsl(var(--accent)),
+    hsl(190 95% 72%),
+    hsl(var(--accent)),
+    hsl(var(--primary))
+  );
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradient-shift 5s ease infinite;
+}
+
+/* Neon text shadow */
+.text-neon-cyan {
+  text-shadow:
+    0 0 10px hsl(var(--primary) / 0.9),
+    0 0 30px hsl(var(--primary) / 0.5),
+    0 0 60px hsl(var(--primary) / 0.25);
+}
+
+/* Neon glow badge */
+.neon-badge {
+  box-shadow: 0 0 14px hsl(var(--primary) / 0.22), inset 0 0 12px hsl(var(--primary) / 0.08);
+}
+
+/* Premium card with hover glow lift */
+.card-premium {
+  transition: box-shadow 0.35s ease, transform 0.35s ease, border-color 0.35s ease;
+}
+.card-premium:hover {
+  border-color: hsl(var(--primary) / 0.45) !important;
+  box-shadow:
+    0 0 0 1px hsl(var(--primary) / 0.1),
+    0 0 28px hsl(var(--primary) / 0.15),
+    0 20px 60px rgba(0, 0, 0, 0.5),
+    inset 0 0 20px hsl(var(--primary) / 0.04);
+  transform: translateY(-4px);
+}
+
+/* Glowing CTA button */
+.btn-glow {
+  box-shadow: 0 0 18px hsl(var(--primary) / 0.38), 0 4px 18px rgba(0, 0, 0, 0.3);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.btn-glow:hover:not(:disabled) {
+  box-shadow:
+    0 0 32px hsl(var(--primary) / 0.65),
+    0 0 65px hsl(var(--primary) / 0.22),
+    0 4px 20px rgba(0, 0, 0, 0.4);
+  transform: translateY(-2px);
+}
+
+/* Stat number glow */
+.stat-neon {
+  filter: drop-shadow(0 0 7px hsl(var(--primary) / 0.7));
+}
