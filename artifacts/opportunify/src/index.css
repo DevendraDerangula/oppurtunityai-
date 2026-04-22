@@ -75,55 +75,55 @@
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  /* Deep dark indigo background */
-  --background: 230 40% 4%;
-  --foreground: 210 20% 98%;
+  /* Deep dark navy */
+  --background: 228 25% 5%;
+  --foreground: 0 0% 94%;
 
-  --border: 230 30% 15%;
-  --input: 230 30% 15%;
-  --ring: 190 90% 60%; /* Cyan/electric blue ring */
+  --border: 228 20% 13%;
+  --input: 228 20% 13%;
+  --ring: 43 82% 56%;
 
-  --card: 230 35% 7%;
-  --card-foreground: 210 20% 98%;
-  --card-border: 230 30% 15%;
+  --card: 228 22% 7%;
+  --card-foreground: 0 0% 94%;
+  --card-border: 228 18% 14%;
 
-  --popover: 230 35% 7%;
-  --popover-foreground: 210 20% 98%;
-  --popover-border: 230 30% 15%;
+  --popover: 228 22% 7%;
+  --popover-foreground: 0 0% 94%;
+  --popover-border: 228 18% 14%;
 
-  /* Electric cyan */
-  --primary: 190 90% 55%;
-  --primary-foreground: 230 40% 4%;
+  /* Warm gold */
+  --primary: 43 82% 56%;
+  --primary-foreground: 228 25% 5%;
 
-  --secondary: 230 30% 15%;
-  --secondary-foreground: 210 20% 98%;
+  --secondary: 228 18% 11%;
+  --secondary-foreground: 0 0% 80%;
 
-  --muted: 230 30% 12%;
-  --muted-foreground: 215 15% 65%;
+  --muted: 228 18% 10%;
+  --muted-foreground: 228 10% 48%;
 
-  --accent: 250 80% 65%; /* Purple/Indigo accent */
-  --accent-foreground: 210 20% 98%;
+  --accent: 35 75% 50%;
+  --accent-foreground: 228 25% 5%;
 
-  --destructive: 0 80% 60%;
-  --destructive-foreground: 210 20% 98%;
+  --destructive: 0 72% 56%;
+  --destructive-foreground: 0 0% 100%;
 
-  --chart-1: 190 90% 55%;
-  --chart-2: 250 80% 65%;
-  --chart-3: 150 70% 50%;
-  --chart-4: 40 90% 60%;
-  --chart-5: 330 80% 60%;
+  --chart-1: 43 82% 56%;
+  --chart-2: 35 75% 50%;
+  --chart-3: 155 65% 52%;
+  --chart-4: 200 80% 58%;
+  --chart-5: 258 70% 65%;
 
-  --sidebar: 230 40% 4%;
-  --sidebar-foreground: 210 20% 98%;
-  --sidebar-border: 230 30% 15%;
-  --sidebar-primary: 190 90% 55%;
-  --sidebar-primary-foreground: 230 40% 4%;
-  --sidebar-accent: 230 30% 15%;
-  --sidebar-accent-foreground: 210 20% 98%;
-  --sidebar-ring: 190 90% 60%;
+  --sidebar: 228 25% 5%;
+  --sidebar-foreground: 0 0% 94%;
+  --sidebar-border: 228 20% 13%;
+  --sidebar-primary: 43 82% 56%;
+  --sidebar-primary-foreground: 228 25% 5%;
+  --sidebar-accent: 228 18% 11%;
+  --sidebar-accent-foreground: 0 0% 80%;
+  --sidebar-ring: 43 82% 56%;
 
   --app-font-sans: 'Inter', system-ui, sans-serif;
-  --app-font-serif: Georgia, serif;
+  --app-font-serif: 'Playfair Display', Georgia, serif;
   --app-font-mono: 'Space Mono', ui-monospace, monospace;
   --radius: 0.5rem;
 
@@ -151,20 +151,15 @@
 }
 
 /* ============================================================
-   PREMIUM UI — Heavy Graphics, Animations & Glow Effects
+   MAJESTIC — Dark Gold. Elegant. Refined.
    ============================================================ */
 
-@keyframes orb-float-a {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25%  { transform: translate(28px, -55px) scale(1.06); }
-  50%  { transform: translate(-22px, -85px) scale(0.94); }
-  75%  { transform: translate(-38px, -18px) scale(1.04); }
-}
-
-@keyframes orb-float-b {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(-55px, 42px) scale(1.08); }
-  66% { transform: translate(38px, -32px) scale(0.93); }
+/* Crosshatch grid — matches the reference */
+.crosshatch-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+  background-size: 70px 70px;
 }
 
 @keyframes gradient-shift {
@@ -172,100 +167,90 @@
   50%       { background-position: 100% 50%; }
 }
 
-@keyframes neon-pulse-glow {
-  0%, 100% { opacity: 0.6; }
-  50%       { opacity: 1; }
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Grid / dot patterns */
-.dot-grid {
-  background-image: radial-gradient(circle, hsl(var(--primary) / 0.16) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
-.line-grid {
-  background-image:
-    linear-gradient(hsl(var(--primary) / 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(var(--primary) / 0.06) 1px, transparent 1px);
-  background-size: 72px 72px;
-}
-
-/* Floating orb animation classes */
-.orb-a { animation: orb-float-a 14s ease-in-out infinite; }
-.orb-b { animation: orb-float-b 19s ease-in-out infinite; }
-.orb-c { animation: orb-float-a 11s ease-in-out infinite reverse; }
-.orb-d { animation: orb-float-b 22s ease-in-out infinite reverse; }
-
-/* Company marquee */
 @keyframes marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 30s linear infinite;
-}
-.marquee-track:hover { animation-play-state: paused; }
 
-/* Animated gradient text */
+/* Subtle star grid */
+.star-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Animated gradient text — violet to rose */
 .gradient-text-animated {
   background: linear-gradient(
     135deg,
-    hsl(var(--primary)),
-    hsl(var(--accent)),
-    hsl(190 95% 72%),
-    hsl(var(--accent)),
-    hsl(var(--primary))
+    hsl(258 85% 78%),
+    hsl(290 70% 74%),
+    hsl(330 65% 72%),
+    hsl(258 85% 78%)
   );
-  background-size: 300% 300%;
+  background-size: 250% 250%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   animation: gradient-shift 5s ease infinite;
 }
 
-/* Neon text shadow */
-.text-neon-cyan {
-  text-shadow:
-    0 0 10px hsl(var(--primary) / 0.9),
-    0 0 30px hsl(var(--primary) / 0.5),
-    0 0 60px hsl(var(--primary) / 0.25);
+/* Static gradient text */
+.text-gradient {
+  background: linear-gradient(135deg, hsl(258 85% 78%), hsl(330 65% 72%));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
-/* Neon glow badge */
-.neon-badge {
-  box-shadow: 0 0 14px hsl(var(--primary) / 0.22), inset 0 0 12px hsl(var(--primary) / 0.08);
+/* Card — clean lift on hover */
+.card-lift {
+  transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+.card-lift:hover {
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7), 0 4px 24px rgba(0, 0, 0, 0.4);
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
-/* Premium card with hover glow lift */
-.card-premium {
-  transition: box-shadow 0.35s ease, transform 0.35s ease, border-color 0.35s ease;
-}
+/* Preserve old class names used elsewhere */
+.card-premium { transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease; }
 .card-premium:hover {
-  border-color: hsl(var(--primary) / 0.45) !important;
-  box-shadow:
-    0 0 0 1px hsl(var(--primary) / 0.1),
-    0 0 28px hsl(var(--primary) / 0.15),
-    0 20px 60px rgba(0, 0, 0, 0.5),
-    inset 0 0 20px hsl(var(--primary) / 0.04);
-  transform: translateY(-4px);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7), 0 4px 24px rgba(0, 0, 0, 0.4);
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
-/* Glowing CTA button */
+/* Button */
 .btn-glow {
-  box-shadow: 0 0 18px hsl(var(--primary) / 0.38), 0 4px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 24px hsl(258 85% 68% / 0.35), 0 1px 8px rgba(0,0,0,0.4);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 .btn-glow:hover:not(:disabled) {
-  box-shadow:
-    0 0 32px hsl(var(--primary) / 0.65),
-    0 0 65px hsl(var(--primary) / 0.22),
-    0 4px 20px rgba(0, 0, 0, 0.4);
-  transform: translateY(-2px);
+  box-shadow: 0 4px 36px hsl(258 85% 68% / 0.55), 0 2px 12px rgba(0,0,0,0.5);
+  transform: translateY(-1px);
 }
 
-/* Stat number glow */
-.stat-neon {
-  filter: drop-shadow(0 0 7px hsl(var(--primary) / 0.7));
+/* Marquee */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 35s linear infinite;
 }
+.marquee-track:hover { animation-play-state: paused; }
+
+/* Legacy dot-grid used in results/other pages */
+.dot-grid {
+  background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Compat stubs */
+.neon-badge {}
+.text-neon-cyan { color: hsl(var(--primary)); }
+.stat-neon {}
+.orb-a, .orb-b, .orb-c, .orb-d {}

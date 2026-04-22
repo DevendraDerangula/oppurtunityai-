@@ -1,13 +1,9 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Briefcase, FileText, Bookmark, LayoutDashboard, Zap } from "lucide-react";
+import { Briefcase, FileText, Bookmark, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface LayoutProps {
-  children: ReactNode;
-}
-
-export function Layout({ children }: LayoutProps) {
+export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
 
   const navItems = [
@@ -18,91 +14,53 @@ export function Layout({ children }: LayoutProps) {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* Rainbow animated top bar */}
-      <div
-        className="h-[3px] w-full shrink-0"
-        style={{
-          background: "linear-gradient(90deg, hsl(190 90% 55%), hsl(250 80% 65%), hsl(330 80% 60%), hsl(40 90% 60%), hsl(190 90% 55%))",
-          backgroundSize: "300% 100%",
-          animation: "gradient-shift 4s linear infinite",
-        }}
-      />
-
-      <header className="sticky top-0 z-50 w-full border-b border-primary/10 bg-background/75 backdrop-blur-2xl">
-        {/* Glow line under nav */}
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
-
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group" data-testid="link-home-logo">
-            <div className="relative">
-              <div className="absolute -inset-1.5 rounded-xl bg-primary/25 blur-md opacity-50 group-hover:opacity-100 transition-opacity duration-300" />
-              <div className="relative w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-[0_0_18px_hsl(var(--primary)/0.55)] group-hover:shadow-[0_0_32px_hsl(var(--primary)/0.9)] transition-all duration-300">
-                <Briefcase className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="flex flex-col leading-none">
-              <span className="font-black text-xl tracking-tight text-foreground group-hover:text-primary transition-colors duration-200">
-                Opportunify
-              </span>
-              <span className="text-[9px] font-black uppercase tracking-[0.18em] text-primary/60">
-                Career Intel
-              </span>
-            </div>
+      <header className="sticky top-0 z-50 bg-transparent">
+        <div className="container mx-auto px-6 h-16 flex items-center justify-between max-w-6xl">
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-0" data-testid="link-home-logo">
+            <span className="font-bold text-[18px] tracking-tight text-foreground">Opportunify</span>
+            <span className="font-serif italic text-primary text-[18px] font-bold ml-0.5">AI</span>
           </Link>
 
-          <nav className="flex items-center gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                location === item.href ||
-                (item.href !== "/" && location.startsWith(item.href));
-
+          {/* Nav center */}
+          <nav className="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+            {navItems.map(({ href, label, icon: Icon }) => {
+              const active = location === href || (href !== "/" && location.startsWith(href));
               return (
                 <Link
-                  key={item.href}
-                  href={item.href}
+                  key={href}
+                  href={href}
                   className={cn(
-                    "relative flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200",
-                    isActive
-                      ? "text-primary bg-primary/8"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    "flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm transition-all duration-150",
+                    active ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
                   )}
-                  data-testid={`nav-link-${item.label.toLowerCase()}`}
+                  data-testid={`nav-link-${label.toLowerCase()}`}
                 >
-                  <Icon
-                    className={cn(
-                      "w-4 h-4 transition-all",
-                      isActive && "drop-shadow-[0_0_5px_hsl(var(--primary))]"
-                    )}
-                  />
-                  {item.label}
-                  {isActive && (
-                    <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))]" />
-                  )}
+                  <Icon className="w-3.5 h-3.5" />
+                  {label}
                 </Link>
               );
             })}
           </nav>
+
+          {/* BETA badge */}
+          <div className="border border-white/20 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-foreground/70">
+            Beta
+          </div>
         </div>
       </header>
 
       <main className="flex-1 flex flex-col">{children}</main>
 
-      <footer className="py-8 border-t border-border/30 relative overflow-hidden bg-background/50">
-        <div className="absolute inset-0 dot-grid opacity-15 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent pointer-events-none" />
-        <div className="container mx-auto px-4 relative">
-          <div className="flex flex-col items-center gap-3">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-primary/15 border border-primary/20 flex items-center justify-center">
-                <Zap className="w-3.5 h-3.5 text-primary" />
-              </div>
-              <span className="font-black text-sm tracking-wide text-foreground/50">Opportunify</span>
-            </div>
-            <p className="text-xs text-muted-foreground text-center">
-              &copy; {new Date().getFullYear()} Opportunify &mdash; Real-time career intelligence for ambitious students.
-            </p>
+      <footer className="border-t border-white/6 py-8">
+        <div className="container mx-auto px-6 max-w-6xl flex items-center justify-between">
+          <div className="flex items-center gap-0">
+            <span className="text-sm font-bold text-foreground/40">Opportunify</span>
+            <span className="font-serif italic text-primary/60 text-sm font-bold ml-0.5">AI</span>
           </div>
+          <p className="text-xs text-muted-foreground">
+            &copy; {new Date().getFullYear()} · Career intelligence for ambitious students
+          </p>
         </div>
       </footer>
     </div>

@@ -1,6 +1,6 @@
 import { Layout } from "@/components/layout";
 import { useAppContext } from "@/context/AppContext";
-import { useSearchOpportunities, useGetPlatformStats, useGetCategoryBreakdown } from "@workspace/api-client-react";
+import { useSearchOpportunities, useGetPlatformStats } from "@workspace/api-client-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -11,40 +11,40 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useState, useEffect, useRef } from "react";
-import { X, TrendingUp, Search, Loader2 } from "lucide-react";
+import { X, GraduationCap, Sparkles, Search, Loader2, ChevronRight, ChevronLeft } from "lucide-react";
 import { useLocation } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { motion, useInView } from "framer-motion";
+import { Card, CardContent } from "@/components/ui/card";
+import { motion, AnimatePresence, useInView } from "framer-motion";
+import { cn } from "@/lib/utils";
 
-const COMPANIES = [
-  "Google","Apple","Amazon","Microsoft","Meta","Stripe","Airbnb","Netflix",
-  "Figma","Anthropic","OpenAI","Nvidia","Bloomberg","Goldman Sachs","McKinsey",
-  "Palantir","SpaceX","Citadel","Databricks","Coinbase","Adobe","Salesforce",
-];
-
-const formSchema = z.object({
+const schema = z.object({
   gpa: z.number().min(0).max(4.0),
   year: z.enum(["freshman", "sophomore", "junior", "senior", "graduate"] as const),
   creditsCompleted: z.coerce.number().min(0).max(200),
   major: z.string().min(2, "Major is required"),
-  skills: z.array(z.string()).min(1, "At least one skill is required"),
+  skills: z.array(z.string()).min(1, "Add at least one skill"),
   preferredLocation: z.string().optional(),
   opportunityType: z.enum(["internship", "scholarship", "both"] as const),
 });
 
-function AnimatedCounter({ to, suffix = "" }: { to: number; suffix?: string }) {
+const STEPS = [
+  { num: 1, title: "Academic Profile", subtitle: "Your current academic standing", icon: GraduationCap, fields: ["gpa", "year", "major", "creditsCompleted"] as const },
+  { num: 2, title: "Skills & Goals", subtitle: "What you bring to the table", icon: Sparkles, fields: ["skills", "preferredLocation"] as const },
+  { num: 3, title: "Find Matches", subtitle: "Let AI do the heavy lifting", icon: Search, fields: ["opportunityType"] as const },
+];
+
+function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
   const [val, setVal] = useState(0);
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   useEffect(() => {
     if (!inView) return;
-    let startTs: number;
+    let t0: number;
     const dur = 1400;
     const tick = (ts: number) => {
-      if (!startTs) startTs = ts;
-      const p = Math.min((ts - startTs) / dur, 1);
-      const ease = 1 - Math.pow(1 - p, 4);
-      setVal(Math.floor(ease * to));
+      if (!t0) t0 = ts;
+      const p = Math.min((ts - t0) / dur, 1);
+      setVal(Math.floor((1 - Math.pow(1 - p, 4)) * to));
       if (p < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -52,403 +52,350 @@ function AnimatedCounter({ to, suffix = "" }: { to: number; suffix?: string }) {
   return <span ref={ref}>{val}{suffix}</span>;
 }
 
+const ease = [0.215, 0.61, 0.355, 1] as const;
+
 export default function Home() {
   const { sessionId, setStudentProfile, setSearchResult } = useAppContext();
   const [, setLocation] = useLocation();
   const [skillInput, setSkillInput] = useState("");
-  const [mouse, setMouse] = useState({ x: 0, y: 0 });
-  const heroRef = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState(1);
 
   const searchMutation = useSearchOpportunities();
   const { data: stats } = useGetPlatformStats();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      gpa: 3.5, year: "junior", creditsCompleted: 60,
-      major: "", skills: [], preferredLocation: "", opportunityType: "both",
-    },
+  const form = useForm<z.infer<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: { gpa: 3.5, year: "junior", creditsCompleted: 60, major: "", skills: [], preferredLocation: "", opportunityType: "both" },
   });
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!heroRef.current) return;
-    const r = heroRef.current.getBoundingClientRect();
-    setMouse({
-      x: (e.clientX - r.left - r.width / 2) / r.width,
-      y: (e.clientY - r.top - r.height / 2) / r.height,
-    });
+  const goNext = async () => {
+    const fields = STEPS[step - 1].fields as (keyof z.infer<typeof schema>)[];
+    const ok = await form.trigger(fields);
+    if (ok) setStep(s => Math.min(s + 1, 3));
   };
 
   const addSkill = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && skillInput.trim()) {
       e.preventDefault();
-      const current = form.getValues("skills");
-      if (!current.includes(skillInput.trim())) {
-        form.setValue("skills", [...current, skillInput.trim()], { shouldValidate: true });
-      }
+      const cur = form.getValues("skills");
+      if (!cur.includes(skillInput.trim()))
+        form.setValue("skills", [...cur, skillInput.trim()], { shouldValidate: true });
       setSkillInput("");
     }
   };
 
-  const removeSkill = (skill: string) => {
-    form.setValue("skills", form.getValues("skills").filter(s => s !== skill), { shouldValidate: true });
-  };
-
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  const onSubmit = (values: z.infer<typeof schema>) => {
     const profile = { ...values, sessionId };
     setStudentProfile(profile);
     searchMutation.mutate({ data: profile }, {
-      onSuccess: (data) => { setSearchResult(data); setLocation("/results"); }
+      onSuccess: (data) => { setSearchResult(data); setLocation("/results"); },
     });
-  }
+  };
 
-  const ease = [0.215, 0.61, 0.355, 1] as const;
+  const totalListings = (stats?.totalInternships ?? 0) + (stats?.totalScholarships ?? 0);
+  const currentStep = STEPS[step - 1];
+  const StepIcon = currentStep.icon;
 
   return (
     <Layout>
-      <div
-        ref={heroRef}
-        onMouseMove={handleMouseMove}
-        className="relative min-h-screen overflow-hidden flex flex-col"
-      >
-        {/* ── Vivid mesh gradient background ── */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: `
-              radial-gradient(ellipse 75% 65% at 8% -5%, hsl(190 90% 55% / 0.32) 0%, transparent 55%),
-              radial-gradient(ellipse 60% 55% at 92% 8%, hsl(250 80% 65% / 0.28) 0%, transparent 55%),
-              radial-gradient(ellipse 80% 60% at 50% 115%, hsl(330 75% 55% / 0.2) 0%, transparent 55%)
-            `,
-          }}
-        />
-        <div className="absolute inset-0 dot-grid opacity-50 pointer-events-none" />
+      <div className="relative min-h-screen flex flex-col overflow-hidden">
 
-        {/* ── Mouse-following orbs ── */}
-        <div
-          className="absolute w-[700px] h-[700px] -top-[20%] -left-[15%] rounded-full pointer-events-none"
-          style={{
-            background: "radial-gradient(circle, hsl(190 90% 55% / 0.28) 0%, transparent 65%)",
-            filter: "blur(50px)",
-            transform: `translate(${mouse.x * 55}px, ${mouse.y * 40}px)`,
-            transition: "transform 1s cubic-bezier(0.23, 1, 0.32, 1)",
-          }}
-        />
-        <div
-          className="absolute w-[600px] h-[600px] -bottom-[15%] -right-[10%] rounded-full pointer-events-none"
-          style={{
-            background: "radial-gradient(circle, hsl(250 80% 65% / 0.25) 0%, transparent 65%)",
-            filter: "blur(50px)",
-            transform: `translate(${-mouse.x * 40}px, ${-mouse.y * 30}px)`,
-            transition: "transform 1.2s cubic-bezier(0.23, 1, 0.32, 1)",
-          }}
-        />
-        <div
-          className="absolute w-[400px] h-[400px] top-[45%] left-[35%] rounded-full pointer-events-none"
-          style={{
-            background: "radial-gradient(circle, hsl(330 80% 60% / 0.18) 0%, transparent 65%)",
-            filter: "blur(40px)",
-            transform: `translate(${mouse.x * 20}px, ${mouse.y * -20}px)`,
-            transition: "transform 0.8s cubic-bezier(0.23, 1, 0.32, 1)",
-          }}
-        />
+        {/* Crosshatch grid background */}
+        <div className="absolute inset-0 crosshatch-grid pointer-events-none" />
 
-        {/* ── Main content ── */}
-        <div className="container mx-auto px-4 py-16 lg:py-20 grid lg:grid-cols-12 gap-10 items-center relative z-10 flex-1">
+        {/* Radial glow at center */}
+        <div className="absolute inset-0 pointer-events-none" style={{
+          background: "radial-gradient(ellipse 80% 60% at 50% 40%, hsl(228 40% 12% / 0.8) 0%, transparent 70%)",
+        }} />
 
-          {/* LEFT: Hero */}
-          <div className="lg:col-span-5 space-y-8">
+        {/* ── Hero Section ── */}
+        <div className="relative z-10 flex flex-col items-center justify-center text-center px-6 pt-16 pb-12 flex-1">
 
-            {/* Badge */}
-            <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.05, ease }}
+          {/* Badge */}
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease }}
+          >
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/15 bg-white/3 mb-10">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+              <span className="text-[10px] font-black uppercase tracking-[0.22em] text-foreground/60">
+                AI-Powered Career Matching
+              </span>
+            </div>
+          </motion.div>
+
+          {/* Headline */}
+          <div className="overflow-hidden mb-4">
+            <motion.h1
+              initial={{ y: "100%", opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.75, delay: 0.1, ease }}
+              className="font-serif font-bold text-[clamp(3rem,7vw,5.5rem)] leading-[1.05] tracking-tight max-w-4xl"
             >
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/35 bg-primary/8 neon-badge">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-[0_0_8px_hsl(var(--primary))]" />
-                <span className="text-primary uppercase tracking-[0.18em] font-black text-[10px]">Career Intelligence Platform</span>
-              </div>
-            </motion.div>
+              Find your{" "}
+              <em className="text-primary not-italic" style={{ fontStyle: "italic" }}>perfect</em>
+            </motion.h1>
+          </div>
+          <div className="overflow-hidden mb-8">
+            <motion.h1
+              initial={{ y: "100%", opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.75, delay: 0.22, ease }}
+              className="font-serif font-bold text-[clamp(3rem,7vw,5.5rem)] leading-[1.05] tracking-tight max-w-4xl"
+            >
+              internship or scholarship
+            </motion.h1>
+          </div>
 
-            {/* Hero headline — slide-up per word */}
-            <div className="text-5xl lg:text-[4.5rem] xl:text-[5.5rem] font-black leading-[1.0] tracking-tight">
-              <div className="overflow-hidden">
-                {["Don't", "guess."].map((word, i) => (
-                  <motion.span
-                    key={word}
-                    initial={{ y: "105%" }}
-                    animate={{ y: 0 }}
-                    transition={{ delay: 0.15 + i * 0.1, duration: 0.65, ease }}
-                    className="inline-block mr-4"
-                  >
-                    {word}
-                  </motion.span>
-                ))}
+          {/* Subtitle */}
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, duration: 0.6, ease }}
+            className="text-base text-muted-foreground max-w-lg leading-relaxed mb-12"
+          >
+            Enter your academic profile and let AI search the web for real opportunities matched to your skills, GPA, and goals — then ranked by best fit.
+          </motion.p>
+
+          {/* Stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7, duration: 0.6, ease }}
+            className="flex items-center justify-center gap-12 mb-14"
+          >
+            <div className="text-center">
+              <div className="text-2xl font-bold text-primary font-serif">
+                {totalListings > 0 ? <><Counter to={totalListings} />+</> : "500+"}
               </div>
-              <div className="overflow-hidden mt-1">
-                {["Know", "your", "odds."].map((word, i) => (
-                  <motion.span
-                    key={word}
-                    initial={{ y: "105%" }}
-                    animate={{ y: 0 }}
-                    transition={{ delay: 0.42 + i * 0.1, duration: 0.65, ease }}
-                    className="inline-block mr-4 gradient-text-animated"
-                  >
-                    {word}
-                  </motion.span>
-                ))}
+              <div className="text-xs text-muted-foreground mt-1 uppercase tracking-wider font-medium">Opportunities Indexed</div>
+            </div>
+            <div className="w-px h-8 bg-white/10" />
+            <div className="text-center">
+              <div className="text-2xl font-bold text-primary font-serif">Real-time</div>
+              <div className="text-xs text-muted-foreground mt-1 uppercase tracking-wider font-medium">Web Search</div>
+            </div>
+            <div className="w-px h-8 bg-white/10" />
+            <div className="text-center">
+              <div className="text-2xl font-bold text-primary font-serif">AI</div>
+              <div className="text-xs text-muted-foreground mt-1 uppercase tracking-wider font-medium">Match Scoring</div>
+            </div>
+          </motion.div>
+
+          {/* Step indicators */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.9, duration: 0.5 }}
+            className="flex items-center gap-4"
+          >
+            {STEPS.map((s, i) => (
+              <div key={s.num} className="flex items-center gap-4">
+                <button
+                  onClick={() => s.num < step + 1 && setStep(s.num)}
+                  className={cn(
+                    "w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300",
+                    step === s.num
+                      ? "bg-primary text-primary-foreground shadow-[0_0_20px_hsl(43_82%_56%/0.4)]"
+                      : step > s.num
+                      ? "border border-primary/40 text-primary/60 cursor-pointer"
+                      : "border border-white/15 text-muted-foreground cursor-not-allowed"
+                  )}
+                >
+                  {s.num}
+                </button>
+                {i < STEPS.length - 1 && <div className="w-12 h-px bg-white/10" />}
+              </div>
+            ))}
+          </motion.div>
+        </div>
+
+        {/* ── Form Card ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6, duration: 0.7, ease }}
+          className="relative z-10 w-full max-w-2xl mx-auto px-6 pb-12"
+        >
+          <Card className="border border-white/8 bg-card/95 backdrop-blur-2xl rounded-2xl shadow-[0_-4px_60px_rgba(0,0,0,0.5),0_24px_80px_rgba(0,0,0,0.6)] overflow-hidden">
+
+            {/* Card header */}
+            <div className="flex items-center gap-4 px-6 py-5 border-b border-white/6">
+              <div className="w-11 h-11 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-center shrink-0">
+                <StepIcon className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-bold text-base leading-tight">{currentStep.title}</h3>
+                <p className="text-sm text-muted-foreground">{currentStep.subtitle}</p>
+              </div>
+              <div className="ml-auto text-xs text-muted-foreground font-medium">
+                Step {step} of 3
               </div>
             </div>
 
-            {/* Subheadline */}
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.85, duration: 0.6, ease }}
-              className="text-lg text-muted-foreground leading-relaxed max-w-md"
-            >
-              Stop applying into the void. Get{" "}
-              <span className="text-foreground font-semibold">brutally honest, data-driven</span>{" "}
-              match scores for internships and scholarships — in seconds.
-            </motion.p>
-
-            {/* Animated stats row */}
-            {stats && (
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.05, duration: 0.6, ease }}
-                className="grid grid-cols-3 gap-4 py-4 border-y border-border/30"
-              >
-                {[
-                  { value: stats.averageMatchScore, suffix: "%", label: "Avg. Match", color: "text-neon-cyan" },
-                  { value: Math.round((stats.studentsHelped || 12800) / 1000), suffix: "k+", label: "Students", color: "text-[hsl(250_80%_75%)]" },
-                  { value: (stats.totalInternships || 0) + (stats.totalScholarships || 0), suffix: "", label: "Listings", color: "text-[hsl(330_80%_75%)]" },
-                ].map(({ value, suffix, label, color }) => (
-                  <div key={label} className="space-y-0.5">
-                    <div className={`text-3xl font-black tabular-nums ${color}`} style={{ filter: "drop-shadow(0 0 8px currentColor)" }}>
-                      <AnimatedCounter to={value} suffix={suffix} />
-                    </div>
-                    <div className="text-xs text-muted-foreground uppercase tracking-wider font-bold">{label}</div>
-                  </div>
-                ))}
-              </motion.div>
-            )}
-
-            {/* Company marquee */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.3, duration: 0.8 }}
-              className="space-y-3"
-            >
-              <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em] font-black">
-                Live listings from
-              </p>
-              <div className="overflow-hidden relative">
-                <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-background to-transparent z-10" />
-                <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background to-transparent z-10" />
-                <div className="flex gap-8 marquee-track">
-                  {[...COMPANIES, ...COMPANIES].map((c, i) => (
-                    <span key={i} className="text-sm font-bold text-muted-foreground/50 whitespace-nowrap hover:text-muted-foreground/80 transition-colors">
-                      {c}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* RIGHT: Form */}
-          <motion.div
-            initial={{ opacity: 0, x: 60 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, ease }}
-            className="lg:col-span-7 relative"
-          >
-            <div className="absolute -inset-4 rounded-3xl opacity-60" style={{
-              background: "radial-gradient(ellipse at 50% 50%, hsl(190 90% 55% / 0.2) 0%, hsl(250 80% 65% / 0.12) 40%, transparent 70%)",
-              filter: "blur(30px)",
-            }} />
-
-            <Card className="relative bg-[hsl(230_40%_5%/0.9)] backdrop-blur-2xl border-white/8 shadow-[0_24px_80px_rgba(0,0,0,0.6)] rounded-2xl overflow-hidden">
-              <div
-                className="h-[2px] w-full"
-                style={{
-                  background: "linear-gradient(90deg, hsl(190 90% 55%), hsl(250 80% 65%), hsl(330 80% 60%), hsl(40 90% 60%), hsl(190 90% 55%))",
-                  backgroundSize: "300% 100%",
-                  animation: "gradient-shift 3s linear infinite",
-                }}
-              />
-
-              <CardHeader className="pb-4">
-                <CardTitle className="text-xl font-bold flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-primary drop-shadow-[0_0_6px_hsl(var(--primary))]" />
-                  Run Your Profile
-                </CardTitle>
-              </CardHeader>
-
-              <CardContent>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-                      {/* GPA */}
-                      <FormField control={form.control} name="gpa" render={({ field }) => (
-                        <FormItem className="col-span-full">
-                          <div className="flex justify-between items-center mb-3">
-                            <FormLabel className="text-sm font-semibold">Current GPA</FormLabel>
-                            <span className="text-2xl font-black text-primary tabular-nums" style={{ filter: "drop-shadow(0 0 8px hsl(var(--primary) / 0.6))" }}>
-                              {field.value.toFixed(2)}
-                            </span>
-                          </div>
-                          <FormControl>
-                            <Slider min={0} max={4.0} step={0.01} value={[field.value]} onValueChange={v => field.onChange(v[0])} data-testid="slider-gpa" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-
-                      {/* Year */}
-                      <FormField control={form.control} name="year" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Academic Year</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger data-testid="select-year">
-                                <SelectValue placeholder="Select year" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="freshman">Freshman</SelectItem>
-                              <SelectItem value="sophomore">Sophomore</SelectItem>
-                              <SelectItem value="junior">Junior</SelectItem>
-                              <SelectItem value="senior">Senior</SelectItem>
-                              <SelectItem value="graduate">Graduate</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-
-                      {/* Major */}
-                      <FormField control={form.control} name="major" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Major / Field of Study</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g. Computer Science" {...field} data-testid="input-major" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-
-                      {/* Credits */}
-                      <FormField control={form.control} name="creditsCompleted" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Credits Completed</FormLabel>
-                          <FormControl>
-                            <Input type="number" {...field} data-testid="input-credits" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-
-                      {/* Location */}
-                      <FormField control={form.control} name="preferredLocation" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Preferred Location</FormLabel>
-                          <FormControl>
-                            <Input placeholder="City, State or Remote" {...field} data-testid="input-location" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-
-                      {/* Skills */}
-                      <FormField control={form.control} name="skills" render={({ field }) => (
-                        <FormItem className="col-span-full">
-                          <FormLabel>Hard Skills <span className="text-muted-foreground font-normal">(press Enter)</span></FormLabel>
-                          <FormControl>
-                            <div className="space-y-3">
-                              <Input
-                                placeholder="e.g. React, Python, Data Analysis..."
-                                value={skillInput}
-                                onChange={e => setSkillInput(e.target.value)}
-                                onKeyDown={addSkill}
-                                data-testid="input-skills"
-                              />
-                              {field.value.length > 0 && (
-                                <div className="flex flex-wrap gap-2 p-3 bg-muted/20 rounded-lg border border-border/40 min-h-[48px]">
-                                  {field.value.map(skill => (
-                                    <span key={skill} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/25 text-primary text-xs font-bold">
-                                      {skill}
-                                      <button type="button" onClick={() => removeSkill(skill)} className="hover:text-foreground transition-colors">
-                                        <X className="w-3 h-3" />
-                                      </button>
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-
-                      {/* Type */}
-                      <FormField control={form.control} name="opportunityType" render={({ field }) => (
-                        <FormItem className="col-span-full">
-                          <FormLabel>Target Opportunities</FormLabel>
-                          <FormControl>
-                            <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex gap-3 pt-1">
-                              {[
-                                { value: "internship", label: "Internships" },
-                                { value: "scholarship", label: "Scholarships" },
-                                { value: "both", label: "Both" },
-                              ].map(opt => (
-                                <FormItem key={opt.value} className="flex-1">
-                                  <FormLabel className="cursor-pointer">
-                                    <FormControl>
-                                      <RadioGroupItem value={opt.value} className="sr-only" data-testid={`radio-${opt.value}`} />
-                                    </FormControl>
-                                    <div className={`flex items-center justify-center gap-2 rounded-xl p-3 border text-sm font-bold transition-all cursor-pointer
-                                      ${field.value === opt.value
-                                        ? "border-primary bg-primary/12 text-primary shadow-[0_0_20px_hsl(var(--primary)/0.25)]"
-                                        : "border-border/50 bg-muted/20 text-muted-foreground hover:border-border hover:text-foreground"
-                                      }`}>
-                                      <span className={`w-2 h-2 rounded-full ${field.value === opt.value ? "bg-primary shadow-[0_0_8px_hsl(var(--primary))]" : "bg-muted-foreground/40"}`} />
-                                      {opt.label}
-                                    </div>
-                                  </FormLabel>
-                                </FormItem>
-                              ))}
-                            </RadioGroup>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-                    </div>
-
-                    <Button
-                      type="submit"
-                      size="lg"
-                      className="w-full text-base font-black h-14 btn-glow tracking-wide"
-                      disabled={searchMutation.isPending}
-                      data-testid="btn-submit-search"
+            <CardContent className="p-6">
+              <Form {...form}>
+                <form onSubmit={(e) => { e.preventDefault(); if (step === 3) form.handleSubmit(onSubmit)(); }}>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={step}
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20 }}
+                      transition={{ duration: 0.25, ease: "easeOut" }}
+                      className="space-y-5"
                     >
-                      {searchMutation.isPending ? (
-                        <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Scanning {stats ? stats.totalInternships + stats.totalScholarships : "60"}+ Opportunities...</>
-                      ) : (
-                        <><Search className="w-5 h-5 mr-2" /> Calculate My Odds</>
+
+                      {/* ── STEP 1 ── */}
+                      {step === 1 && (
+                        <div className="grid grid-cols-2 gap-5">
+                          <FormField control={form.control} name="gpa" render={({ field }) => (
+                            <FormItem className="col-span-full">
+                              <div className="flex justify-between mb-3">
+                                <FormLabel className="text-sm font-semibold">Current GPA</FormLabel>
+                                <span className="text-xl font-black tabular-nums text-primary">{field.value.toFixed(2)}</span>
+                              </div>
+                              <FormControl>
+                                <Slider min={0} max={4.0} step={0.01} value={[field.value]} onValueChange={v => field.onChange(v[0])} data-testid="slider-gpa" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )} />
+
+                          <FormField control={form.control} name="year" render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Academic Year</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger data-testid="select-year"><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                  {["freshman","sophomore","junior","senior","graduate"].map(y => (
+                                    <SelectItem key={y} value={y}>{y[0].toUpperCase() + y.slice(1)}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )} />
+
+                          <FormField control={form.control} name="major" render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Major</FormLabel>
+                              <FormControl><Input placeholder="e.g. Computer Science" {...field} data-testid="input-major" /></FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )} />
+
+                          <FormField control={form.control} name="creditsCompleted" render={({ field }) => (
+                            <FormItem className="col-span-full">
+                              <FormLabel>Credits Completed</FormLabel>
+                              <FormControl><Input type="number" {...field} data-testid="input-credits" /></FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )} />
+                        </div>
                       )}
-                    </Button>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </div>
+
+                      {/* ── STEP 2 ── */}
+                      {step === 2 && (
+                        <div className="space-y-5">
+                          <FormField control={form.control} name="skills" render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Hard Skills <span className="text-muted-foreground font-normal">(press Enter to add)</span></FormLabel>
+                              <FormControl>
+                                <div className="space-y-2">
+                                  <Input placeholder="React, Python, Data Analysis…" value={skillInput} onChange={e => setSkillInput(e.target.value)} onKeyDown={addSkill} data-testid="input-skills" />
+                                  {field.value.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5 p-3 bg-white/3 rounded-lg border border-white/6">
+                                      {field.value.map(s => (
+                                        <span key={s} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/20 text-primary text-xs font-semibold">
+                                          {s}
+                                          <button type="button" onClick={() => form.setValue("skills", field.value.filter(x => x !== s), { shouldValidate: true })}>
+                                            <X className="w-3 h-3 opacity-60 hover:opacity-100" />
+                                          </button>
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )} />
+
+                          <FormField control={form.control} name="preferredLocation" render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Preferred Location</FormLabel>
+                              <FormControl><Input placeholder="City, State, or Remote" {...field} data-testid="input-location" /></FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )} />
+                        </div>
+                      )}
+
+                      {/* ── STEP 3 ── */}
+                      {step === 3 && (
+                        <FormField control={form.control} name="opportunityType" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-base font-semibold">I'm looking for</FormLabel>
+                            <FormControl>
+                              <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="grid grid-cols-3 gap-3 mt-3">
+                                {[{ value: "internship", label: "Internships" }, { value: "scholarship", label: "Scholarships" }, { value: "both", label: "Both" }].map(opt => (
+                                  <FormItem key={opt.value}>
+                                    <FormLabel className="cursor-pointer">
+                                      <FormControl><RadioGroupItem value={opt.value} className="sr-only" data-testid={`radio-${opt.value}`} /></FormControl>
+                                      <div className={cn(
+                                        "flex items-center justify-center gap-2 rounded-xl py-3 px-2 border text-sm font-semibold transition-all cursor-pointer select-none",
+                                        field.value === opt.value
+                                          ? "border-primary/50 bg-primary/12 text-primary"
+                                          : "border-white/8 text-muted-foreground hover:border-white/18 hover:text-foreground"
+                                      )}>
+                                        <span className={cn("w-1.5 h-1.5 rounded-full", field.value === opt.value ? "bg-primary" : "bg-white/20")} />
+                                        {opt.label}
+                                      </div>
+                                    </FormLabel>
+                                  </FormItem>
+                                ))}
+                              </RadioGroup>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                      )}
+
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {/* Navigation buttons */}
+                  <div className="flex gap-3 mt-6">
+                    {step > 1 && (
+                      <Button type="button" variant="outline" onClick={() => setStep(s => s - 1)} className="border-white/10 hover:border-white/20">
+                        <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                      </Button>
+                    )}
+                    {step < 3 ? (
+                      <Button type="button" onClick={goNext} className="flex-1 font-bold h-11 btn-glow">
+                        Continue <ChevronRight className="w-4 h-4 ml-1" />
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        onClick={() => form.handleSubmit(onSubmit)()}
+                        disabled={searchMutation.isPending}
+                        className="flex-1 font-bold h-11 btn-glow"
+                        data-testid="btn-submit-search"
+                      >
+                        {searchMutation.isPending
+                          ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Scanning opportunities…</>
+                          : <><Search className="w-4 h-4 mr-2" /> Find My Matches</>}
+                      </Button>
+                    )}
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
     </Layout>
   );
