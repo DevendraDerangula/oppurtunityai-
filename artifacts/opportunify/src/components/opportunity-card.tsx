@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { Opportunity } from "@workspace/api-client-react/src/generated/api.schemas";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Building2, MapPin, Calendar, DollarSign, Clock, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Building2, MapPin, Calendar, DollarSign, Clock, ArrowRight, AlertCircle, CheckCircle2, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -150,11 +150,17 @@ export function OpportunityCard({ opportunity, index = 0, onSave, onUnsave, isSa
               <ArrowRight className="ml-2 w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
             </Link>
           </Button>
-          {onSave && onUnsave && (
+          {(onSave || onUnsave) && (
              <Button 
                variant={isSaved ? "secondary" : "outline"} 
                className={cn("px-3", isSaved && "text-primary border-primary/50")}
-               onClick={() => isSaved ? onUnsave(opportunity.id) : onSave(opportunity.id, opportunity.type, opportunity.title, opportunity.organization)}
+               onClick={() => {
+                 if (isSaved && onUnsave) {
+                   onUnsave(opportunity.id);
+                 } else if (!isSaved && onSave) {
+                   onSave(opportunity.id, opportunity.type, opportunity.title, opportunity.organization);
+                 }
+               }}
                data-testid={`btn-save-${opportunity.id}`}
              >
                <Bookmark className={cn("w-4 h-4", isSaved && "fill-primary")} />

@@ -9,9 +9,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
-import { useSaveOpportunity } from "@workspace/api-client-react";
+import { useSaveOpportunity, useUnsaveOpportunity, useGetSavedOpportunities, getGetSavedOpportunitiesQueryKey } from "@workspace/api-client-react";
 import { toast } from "sonner";
 import { SaveOpportunityRequestOpportunityType } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 
 type SortOption = "matchDesc" | "matchAsc" | "deadline" | "competitiveness";
 
@@ -21,13 +22,23 @@ export default function Results() {
   const [filter, setFilter] = useState<string>("all");
   const [sort, setSort] = useState<SortOption>("matchDesc");
   
+  const queryClient = useQueryClient();
   const saveMutation = useSaveOpportunity();
+  const unsaveMutation = useUnsaveOpportunity();
+
+  const { data: savedOpps } = useGetSavedOpportunities(
+    { sessionId },
+    { query: { enabled: !!sessionId } }
+  );
 
   // Redirect if no search results
   if (!searchResult || !studentProfile) {
     setLocation("/");
     return null;
   }
+
+  const isSaved = (id: string) => savedOpps?.some(s => s.opportunityId === id) ?? false;
+  const getSavedRecord = (id: string) => savedOpps?.find(s => s.opportunityId === id);
 
   const handleSave = (id: string, type: string, title: string, organization: string) => {
     saveMutation.mutate({
@@ -41,9 +52,24 @@ export default function Results() {
     }, {
       onSuccess: () => {
         toast.success("Opportunity saved to your list!");
+        queryClient.invalidateQueries({ queryKey: getGetSavedOpportunitiesQueryKey({ sessionId }) });
       },
       onError: () => {
         toast.error("Failed to save opportunity.");
+      }
+    });
+  };
+
+  const handleUnsave = (opportunityId: string) => {
+    const record = getSavedRecord(opportunityId);
+    if (!record) return;
+    unsaveMutation.mutate({ id: record.id }, {
+      onSuccess: () => {
+        toast.success("Removed from saved list");
+        queryClient.invalidateQueries({ queryKey: getGetSavedOpportunitiesQueryKey({ sessionId }) });
+      },
+      onError: () => {
+        toast.error("Failed to remove opportunity");
       }
     });
   };
@@ -189,6 +215,8 @@ export default function Results() {
                 opportunity={opp} 
                 index={index} 
                 onSave={handleSave}
+                onUnsave={handleUnsave}
+                isSaved={isSaved(opp.id)}
               />
             ))}
           </div>

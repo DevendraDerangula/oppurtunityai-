@@ -1,5 +1,6 @@
 import { Layout } from "@/components/layout";
-import { useGetSavedOpportunities, useUnsaveOpportunity } from "@workspace/api-client-react";
+import { useGetSavedOpportunities, useUnsaveOpportunity, getGetSavedOpportunitiesQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAppContext } from "@/context/AppContext";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Saved() {
   const { sessionId } = useAppContext();
+  const queryClient = useQueryClient();
   
   const { data: savedOpps, isLoading } = useGetSavedOpportunities(
     { sessionId },
@@ -23,7 +25,10 @@ export default function Saved() {
 
   const handleUnsave = (id: number) => {
     unsaveMutation.mutate({ id }, {
-      onSuccess: () => toast.success("Removed from saved list"),
+      onSuccess: () => {
+        toast.success("Removed from saved list");
+        queryClient.invalidateQueries({ queryKey: getGetSavedOpportunitiesQueryKey({ sessionId }) });
+      },
       onError: () => toast.error("Failed to remove opportunity")
     });
   };

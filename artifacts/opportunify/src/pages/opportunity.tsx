@@ -9,14 +9,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
 import { useAppContext } from "@/context/AppContext";
-import { useSaveOpportunity, useGetSavedOpportunities, useUnsaveOpportunity } from "@workspace/api-client-react";
+import { useSaveOpportunity, useGetSavedOpportunities, useUnsaveOpportunity, getGetSavedOpportunitiesQueryKey } from "@workspace/api-client-react";
 import { toast } from "sonner";
 import { SaveOpportunityRequestOpportunityType } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function OpportunityDetail() {
   const { id } = useParams();
-  const { studentProfile, sessionId } = useAppContext();
+  const { studentProfile, sessionId, searchResult } = useAppContext();
+  const queryClient = useQueryClient();
   
   const { data: opportunity, isLoading, error } = useGetOpportunity(id || "");
   const saveMutation = useSaveOpportunity();
@@ -30,12 +32,18 @@ export default function OpportunityDetail() {
   const isSaved = savedOpps?.some(s => s.opportunityId === id);
   const savedRecord = savedOpps?.find(s => s.opportunityId === id);
 
+  // Use match data from search result context when available (more accurate than API placeholder)
+  const cachedOpportunity = searchResult?.opportunities?.find(o => o.id === id);
+
   const handleToggleSave = () => {
     if (!opportunity) return;
     
     if (isSaved && savedRecord) {
       unsaveMutation.mutate({ id: savedRecord.id }, {
-        onSuccess: () => toast.success("Opportunity removed from saved list"),
+        onSuccess: () => {
+          toast.success("Opportunity removed from saved list");
+          queryClient.invalidateQueries({ queryKey: getGetSavedOpportunitiesQueryKey({ sessionId }) });
+        },
         onError: () => toast.error("Failed to remove opportunity")
       });
     } else {
@@ -48,7 +56,10 @@ export default function OpportunityDetail() {
           organization: opportunity.organization
         }
       }, {
-        onSuccess: () => toast.success("Opportunity saved to your list!"),
+        onSuccess: () => {
+          toast.success("Opportunity saved to your list!");
+          queryClient.invalidateQueries({ queryKey: getGetSavedOpportunitiesQueryKey({ sessionId }) });
+        },
         onError: () => toast.error("Failed to save opportunity")
       });
     }
@@ -87,6 +98,12 @@ export default function OpportunityDetail() {
     );
   }
 
+  // Merge API data with richer context data from search results
+  const matchScore = cachedOpportunity?.matchScore ?? opportunity.matchScore;
+  const interviewLikelihood = cachedOpportunity?.interviewLikelihood ?? opportunity.interviewLikelihood;
+  const matchReasons = cachedOpportunity?.matchReasons?.length ? cachedOpportunity.matchReasons : opportunity.matchReasons;
+  const gapAreas = cachedOpportunity?.gapAreas?.length ? cachedOpportunity.gapAreas : opportunity.gapAreas;
+
   const compColorMap: Record<string, string> = {
     low: "bg-green-500/10 text-green-500 border-green-500/20",
     medium: "bg-blue-500/10 text-blue-500 border-blue-500/20",
@@ -101,13 +118,33 @@ export default function OpportunityDetail() {
     return "text-red-500";
   };
 
+  // Deterministically check if a requirement is likely met based on student profile
+  const checkRequirement = (req: string): boolean => {
+    const reqLower = req.toLowerCase();
+    if (studentProfile) {
+      // Check skill match
+      if (studentProfile.skills.some(s => reqLower.includes(s.toLowerCase()))) return true;
+      // Check major match
+      if (reqLower.includes(studentProfile.major.toLowerCase())) return true;
+      // Check GPA match
+      const gpaMatch = reqLower.match(/(\d+\.\d+)\s*gpa/);
+      if (gpaMatch && studentProfile.gpa >= parseFloat(gpaMatch[1])) return true;
+      // Check year match
+      if (reqLower.includes(studentProfile.year)) return true;
+    }
+    // For requirements about general attributes (motivated, team player, etc.) default to met
+    const softKeywords = ["motivated", "team", "communicat", "leadership", "passion", "eager", "willing", "ability to"];
+    if (softKeywords.some(k => reqLower.includes(k))) return true;
+    return false;
+  };
+
   return (
     <Layout>
       <div className="bg-muted/10 border-b border-border/40 py-8 relative overflow-hidden">
         <div 
           className="absolute top-0 left-0 h-1 w-full z-10"
           style={{
-            background: `linear-gradient(90deg, hsl(var(--primary)) ${opportunity.matchScore}%, transparent ${opportunity.matchScore}%)`,
+            background: `linear-gradient(90deg, hsl(var(--primary)) ${matchScore}%, transparent ${matchScore}%)`,
           }}
         />
         
@@ -171,8 +208,8 @@ export default function OpportunityDetail() {
                   </div>
                   
                   <div className="flex items-baseline gap-2 mb-6">
-                    <span className={cn("text-6xl font-black tabular-nums tracking-tighter", getScoreColor(opportunity.matchScore))} data-testid="detail-match-score">
-                      {opportunity.matchScore}%
+                    <span className={cn("text-6xl font-black tabular-nums tracking-tighter", getScoreColor(matchScore))} data-testid="detail-match-score">
+                      {matchScore}%
                     </span>
                   </div>
 
@@ -180,12 +217,12 @@ export default function OpportunityDetail() {
                     <div>
                       <div className="flex justify-between text-sm mb-1">
                         <span className="text-muted-foreground">Interview Likelihood</span>
-                        <span className="font-bold text-foreground">{opportunity.interviewLikelihood}%</span>
+                        <span className="font-bold text-foreground">{interviewLikelihood}%</span>
                       </div>
                       <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                         <motion.div 
                           initial={{ width: 0 }}
-                          animate={{ width: `${opportunity.interviewLikelihood}%` }}
+                          animate={{ width: `${interviewLikelihood}%` }}
                           transition={{ duration: 1, ease: "easeOut" }}
                           className="h-full bg-primary"
                         />
@@ -230,7 +267,7 @@ export default function OpportunityDetail() {
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-3">
-                      {opportunity.matchReasons.map((reason, i) => (
+                      {matchReasons.map((reason, i) => (
                         <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
                           <div className="w-1.5 h-1.5 rounded-full bg-green-500 mt-1.5 shrink-0" />
                           <span>{reason}</span>
@@ -248,7 +285,7 @@ export default function OpportunityDetail() {
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-3">
-                      {opportunity.gapAreas.map((gap, i) => (
+                      {gapAreas.map((gap, i) => (
                         <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
                           <div className="w-1.5 h-1.5 rounded-full bg-orange-500 mt-1.5 shrink-0" />
                           <span>{gap}</span>
@@ -266,8 +303,7 @@ export default function OpportunityDetail() {
               <Card className="bg-card">
                 <CardContent className="p-0 divide-y divide-border/50">
                   {opportunity.requirements.map((req, i) => {
-                    // Simple heuristic to check if met - in a real app this would come from backend
-                    const isMet = Math.random() > 0.3; 
+                    const isMet = checkRequirement(req);
                     
                     return (
                       <div key={i} className="p-4 flex gap-4 items-start hover:bg-muted/30 transition-colors">
