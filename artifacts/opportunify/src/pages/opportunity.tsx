@@ -395,12 +395,35 @@ export default function OpportunityDetail() {
                     </div>
                   </div>
 
-                  <div className="pt-6 mt-6 border-t border-border/50">
-                    <Button className="w-full font-bold h-12 text-lg" asChild data-testid="btn-apply-now">
-                      <a href={opportunity.url} target="_blank" rel="noopener noreferrer">
-                        Apply Now <ExternalLink className="w-5 h-5 ml-2" />
-                      </a>
+                  <div className="pt-6 mt-6 border-t border-border/50 space-y-3">
+                    <Button
+                      className="w-full font-bold h-12 text-lg btn-glow"
+                      data-testid="btn-apply-now"
+                      onClick={() => {
+                        const url = opportunity.url;
+                        if (!url) return;
+                        const opened = window.open(url, "_blank", "noopener,noreferrer");
+                        if (!opened) {
+                          // Popup blocked fallback — navigate top-level
+                          window.location.href = url;
+                        }
+                      }}
+                    >
+                      Apply Now <ExternalLink className="w-5 h-5 ml-2" />
                     </Button>
+                    {opportunity.url && (
+                      <p className="text-xs text-muted-foreground text-center break-all">
+                        <span className="opacity-50">Direct link: </span>
+                        <a
+                          href={opportunity.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline underline-offset-2 opacity-60 hover:opacity-100 transition-opacity"
+                        >
+                          {opportunity.url.replace(/\?.*/, "")}
+                        </a>
+                      </p>
+                    )}
                   </div>
                 </CardContent>
               </Card>

@@ -137,6 +137,30 @@ export function scoreOpportunity(opp: RawOpportunity, profile: StudentProfile): 
   })();
   score += locationScore * 0.05;
 
+  // Major/field relevance (10% weight) — reward opportunities in the same category as the student's major
+  const majorCategoryScore = (() => {
+    const m = profile.major.toLowerCase();
+    const cat = opp.category.toLowerCase();
+    // Direct field matches
+    if ((m.includes("computer") || m.includes("software") || m.includes("cs") || m.includes("data science") || m.includes("information")) && (cat === "technology" || cat === "cybersecurity")) return 100;
+    if ((m.includes("finance") || m.includes("accounting") || m.includes("economics") || m.includes("fintech")) && cat === "finance") return 100;
+    if ((m.includes("market") || m.includes("advertising") || m.includes("communications") || m.includes("journalism") || m.includes("media")) && (cat === "marketing" || cat === "communications")) return 100;
+    if ((m.includes("health") || m.includes("nursing") || m.includes("medical") || m.includes("biology") || m.includes("pharmacy") || m.includes("premed")) && cat === "healthcare") return 100;
+    if ((m.includes("mechanical") || m.includes("civil") || m.includes("electrical") || m.includes("chemical") || m.includes("aerospace") || m.includes("industrial")) && cat === "engineering") return 100;
+    if ((m.includes("design") || m.includes("graphic") || m.includes("ux") || m.includes("art")) && cat === "design") return 100;
+    if ((m.includes("law") || m.includes("legal") || m.includes("paralegal") || m.includes("pre-law")) && cat === "law") return 100;
+    if ((m.includes("educat") || m.includes("teach")) && cat === "education") return 100;
+    if ((m.includes("science") || m.includes("chemistry") || m.includes("physics") || m.includes("biochem") || m.includes("neuroscience") || m.includes("environmental")) && cat === "stem") return 100;
+    if ((m.includes("business") || m.includes("management") || m.includes("entrepreneurship") || m.includes("supply chain") || m.includes("operations") || m.includes("sales")) && (cat === "business" || cat === "general")) return 100;
+    if ((m.includes("social") || m.includes("psychology") || m.includes("sociology") || m.includes("counseling")) && cat === "social services") return 100;
+    if ((m.includes("environment") || m.includes("ecology") || m.includes("sustainability")) && cat === "environment") return 100;
+    if ((m.includes("policy") || m.includes("political") || m.includes("government") || m.includes("public admin")) && cat === "policy") return 100;
+    // Partial match — opportunity category is "general" or open-ended
+    if (cat === "general") return 60;
+    return 0;
+  })();
+  score += majorCategoryScore * 0.10;
+
   // Type match (5% weight) — already filtered but add boost
   score += 5;
 

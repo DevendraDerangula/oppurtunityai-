@@ -135,6 +135,22 @@ function mapJobToOpportunity(job: AdzunaJob): RawOpportunity {
 const cache = new Map<string, { data: RawOpportunity[]; ts: number }>();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
+/** Map user's major to an Adzuna category tag for field-specific results */
+function getMajorCategory(major: string): string | null {
+  const m = major.toLowerCase();
+  if (m.includes("computer") || m.includes("software") || m.includes("data science") || m.includes("information technology") || /\bcs\b/.test(m)) return "it-jobs";
+  if (m.includes("finance") || m.includes("accounting") || m.includes("economics") || m.includes("fintech")) return "accounting-finance-jobs";
+  if (m.includes("market") || m.includes("advertising") || m.includes("public relations") || m.includes("communications") || m.includes("journalism") || m.includes("media")) return "pr-advertising-marketing-jobs";
+  if (m.includes("health") || m.includes("nursing") || m.includes("medical") || m.includes("pharmacy") || m.includes("pre-med") || m.includes("premed")) return "healthcare-nursing-jobs";
+  if (m.includes("mechanical") || m.includes("civil") || m.includes("electrical") || m.includes("chemical") || m.includes("aerospace") || m.includes("industrial")) return "engineering-jobs";
+  if (m.includes("design") || m.includes("graphic") || m.includes("ux") || m.includes("visual art") || m.includes("creative")) return "creative-design-jobs";
+  if (m.includes("law") || m.includes("legal") || m.includes("paralegal") || m.includes("criminal justice") || m.includes("pre-law")) return "legal-jobs";
+  if (m.includes("educat") || m.includes("teach") || m.includes("early childhood")) return "education-jobs";
+  if (m.includes("biology") || m.includes("chemistry") || m.includes("physics") || m.includes("biochem") || m.includes("neuroscience") || m.includes("environmental") || m.includes("science")) return "scientific-qa-jobs";
+  if (m.includes("business") || m.includes("management") || m.includes("entrepreneurship") || m.includes("supply chain") || m.includes("logistics") || m.includes("operations") || m.includes("sales")) return "sales-jobs";
+  return null;
+}
+
 export async function fetchAdzunaInternships(
   skills: string[],
   major: string,
@@ -145,10 +161,11 @@ export async function fetchAdzunaInternships(
     return [];
   }
 
-  // Build relevance keywords for what_or (skills + major words)
-  const majorWords = major.split(/\s+/).slice(0, 2);
-  const relevanceTerms = [...skills.slice(0, 4), ...majorWords].filter(Boolean).join(" ");
-  const cacheKey = `${relevanceTerms}|${preferredLocation ?? ""}`;
+  // Build major-first relevance query — prioritise the user's field over skills
+  const majorWords = major.split(/\s+/).filter(w => w.length > 2).slice(0, 3);
+  const relevanceTerms = [...majorWords, ...skills.slice(0, 2)].filter(Boolean).join(" ");
+  const adzunaCategory = getMajorCategory(major);
+  const cacheKey = `${relevanceTerms}|${preferredLocation ?? ""}|${adzunaCategory ?? "all"}`;
 
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
@@ -160,10 +177,11 @@ export async function fetchAdzunaInternships(
       app_id: APP_ID,
       app_key: APP_KEY,
       results_per_page: "50",
-      what: "intern",             // anchor: only internship postings
-      what_or: relevanceTerms,    // boost relevance by skills + major
+      what: "intern",               // anchor: internship postings only
+      what_or: relevanceTerms,      // boost relevance by major + skills
       sort_by: "relevance",
       max_days_old: "60",
+      ...(adzunaCategory ? { category: adzunaCategory } : {}),  // field-specific filter
       ...(preferredLocation && preferredLocation.toLowerCase() !== "remote"
         ? { where: preferredLocation }
         : {}),
