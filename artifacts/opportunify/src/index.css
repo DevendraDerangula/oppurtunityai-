@@ -196,6 +196,18 @@
 .orb-c { animation: orb-float-a 11s ease-in-out infinite reverse; }
 .orb-d { animation: orb-float-b 22s ease-in-out infinite reverse; }
 
+/* Company marquee */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 30s linear infinite;
+}
+.marquee-track:hover { animation-play-state: paused; }
+
 /* Animated gradient text */
 .gradient-text-animated {
   background: linear-gradient(
