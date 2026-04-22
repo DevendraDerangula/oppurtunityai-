@@ -10,6 +10,7 @@ import {
 } from "@workspace/api-zod";
 import { searchOpportunities } from "../../lib/matching";
 import { OPPORTUNITIES } from "../../lib/opportunity-data";
+import { fetchAdzunaInternships } from "../../lib/adzuna";
 
 const router: IRouter = Router();
 
@@ -20,7 +21,19 @@ router.post("/opportunities/search", async (req, res): Promise<void> => {
     return;
   }
 
-  const result = searchOpportunities(parsed.data);
+  const profile = parsed.data;
+
+  // Fetch live listings from Adzuna (only when searching for internships)
+  let liveOpportunities: Awaited<ReturnType<typeof fetchAdzunaInternships>> = [];
+  if (profile.opportunityType !== "scholarship") {
+    liveOpportunities = await fetchAdzunaInternships(
+      profile.skills,
+      profile.major,
+      profile.preferredLocation,
+    );
+  }
+
+  const result = searchOpportunities(profile, liveOpportunities);
   res.json(result);
 });
 

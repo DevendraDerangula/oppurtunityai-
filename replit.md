@@ -25,3 +25,23 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Opportunify App
+
+**Internship & Scholarship Finder** — personalized matching for college students.
+
+### Features
+- Profile form: GPA, year, credits, major, skills, preferred location, opportunity type
+- Match scoring algorithm: skill overlap, GPA thresholds, year eligibility, credit requirements
+- Interview likelihood score and competitiveness ratings per opportunity
+- **Adzuna live job API**: fetches up to 50 live internship listings per search, blended with 60 curated opportunities (deduplicated by title+org)
+- AI-powered resume ATS analyzer (OpenAI via Replit AI Integrations)
+- Save/bookmark opportunities (PostgreSQL via session ID)
+
+### Adzuna Integration
+- Env vars: `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`
+- File: `artifacts/api-server/src/lib/adzuna.ts`
+- Strategy: `what=intern` (anchor) + `what_or=<skills+major>` (relevance boost)
+- Live listings have `az-` prefixed IDs; curated use `int-` and `sch-` prefixes
+- 5-minute in-memory cache per query
+- Detail page falls back to search context for `az-` IDs (API can't look them up)

@@ -20,7 +20,7 @@ export default function OpportunityDetail() {
   const { studentProfile, sessionId, searchResult } = useAppContext();
   const queryClient = useQueryClient();
   
-  const { data: opportunity, isLoading, error } = useGetOpportunity(id || "");
+  const { data: apiOpportunity, isLoading, error } = useGetOpportunity(id || "");
   const saveMutation = useSaveOpportunity();
   const unsaveMutation = useUnsaveOpportunity();
   
@@ -32,11 +32,13 @@ export default function OpportunityDetail() {
   const isSaved = savedOpps?.some(s => s.opportunityId === id);
   const savedRecord = savedOpps?.find(s => s.opportunityId === id);
 
-  // Use match data from search result context when available (more accurate than API placeholder)
+  // For live Adzuna listings (az- prefix), the API has no record — fall back to search result context
   const cachedOpportunity = searchResult?.opportunities?.find(o => o.id === id);
+  const liveOpportunity = (error || !apiOpportunity) ? cachedOpportunity : null;
+  const resolvedOpportunity = apiOpportunity ?? liveOpportunity;
 
   const handleToggleSave = () => {
-    if (!opportunity) return;
+    if (!resolvedOpportunity) return;
     
     if (isSaved && savedRecord) {
       unsaveMutation.mutate({ id: savedRecord.id }, {
@@ -50,10 +52,10 @@ export default function OpportunityDetail() {
       saveMutation.mutate({
         data: {
           sessionId,
-          opportunityId: opportunity.id,
-          opportunityType: opportunity.type as SaveOpportunityRequestOpportunityType,
-          title: opportunity.title,
-          organization: opportunity.organization
+          opportunityId: resolvedOpportunity.id,
+          opportunityType: resolvedOpportunity.type as SaveOpportunityRequestOpportunityType,
+          title: resolvedOpportunity.title,
+          organization: resolvedOpportunity.organization
         }
       }, {
         onSuccess: () => {
@@ -65,7 +67,7 @@ export default function OpportunityDetail() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading && !cachedOpportunity) {
     return (
       <Layout>
         <div className="container mx-auto px-4 py-8">
@@ -85,7 +87,7 @@ export default function OpportunityDetail() {
     );
   }
 
-  if (error || !opportunity) {
+  if (!resolvedOpportunity) {
     return (
       <Layout>
         <div className="container mx-auto px-4 py-24 text-center">
@@ -98,11 +100,13 @@ export default function OpportunityDetail() {
     );
   }
 
-  // Merge API data with richer context data from search results
+  const opportunity = resolvedOpportunity;  // alias for template readability below
+
+  // Prefer scored data from search result context (has real match scores)
   const matchScore = cachedOpportunity?.matchScore ?? opportunity.matchScore;
   const interviewLikelihood = cachedOpportunity?.interviewLikelihood ?? opportunity.interviewLikelihood;
-  const matchReasons = cachedOpportunity?.matchReasons?.length ? cachedOpportunity.matchReasons : opportunity.matchReasons;
-  const gapAreas = cachedOpportunity?.gapAreas?.length ? cachedOpportunity.gapAreas : opportunity.gapAreas;
+  const matchReasons = cachedOpportunity?.matchReasons?.length ? cachedOpportunity.matchReasons : opportunity.matchReasons ?? [];
+  const gapAreas = cachedOpportunity?.gapAreas?.length ? cachedOpportunity.gapAreas : opportunity.gapAreas ?? [];
 
   const compColorMap: Record<string, string> = {
     low: "bg-green-500/10 text-green-500 border-green-500/20",

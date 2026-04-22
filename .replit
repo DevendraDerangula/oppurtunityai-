@@ -30,3 +30,9 @@ externalPort = 8081
 [[ports]]
 localPort = 24885
 externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+ADZUNA_APP_ID = "9ab4bcdf"
+ADZUNA_APP_KEY = "9657b471a2b3d46168c4e9edf4c2b94f"

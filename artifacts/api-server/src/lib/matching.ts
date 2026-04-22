@@ -1,4 +1,5 @@
 import { OPPORTUNITIES, type RawOpportunity } from "./opportunity-data";
+export type { RawOpportunity };
 
 interface StudentProfile {
   gpa: number;
@@ -218,14 +219,27 @@ export function getProfileStrength(profile: StudentProfile): { strength: number;
   };
 }
 
-export function searchOpportunities(profile: StudentProfile): {
+export function searchOpportunities(
+  profile: StudentProfile,
+  extraOpportunities: RawOpportunity[] = [],
+): {
   opportunities: ScoredOpportunity[];
   totalFound: number;
   topMatchScore: number;
   profileStrength: number;
   profileInsights: string[];
 } {
-  const filtered = OPPORTUNITIES.filter((opp) => {
+  // Merge curated + live opportunities, deduplicate by title+org
+  const allOpps = [...OPPORTUNITIES, ...extraOpportunities];
+  const seen = new Set<string>();
+  const deduped = allOpps.filter((opp) => {
+    const key = `${opp.title.toLowerCase()}|${opp.organization.toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  const filtered = deduped.filter((opp) => {
     if (profile.opportunityType === "internship") return opp.type === "internship";
     if (profile.opportunityType === "scholarship") return opp.type === "scholarship";
     return true;
