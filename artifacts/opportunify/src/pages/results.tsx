@@ -4,7 +4,7 @@ import { Link, useLocation } from "wouter";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, SlidersHorizontal, Info } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,9 +31,14 @@ export default function Results() {
     { query: { enabled: !!sessionId } }
   );
 
-  // Redirect if no search results
+  // Redirect if no search results (use effect to avoid side-effect during render)
+  useEffect(() => {
+    if (!searchResult || !studentProfile) {
+      setLocation("/");
+    }
+  }, [searchResult, studentProfile]);
+
   if (!searchResult || !studentProfile) {
-    setLocation("/");
     return null;
   }
 

@@ -13,8 +13,8 @@ const AppContext = createContext<AppState | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [sessionId, setSessionId] = useState<string>("");
-  const [studentProfile, setStudentProfile] = useState<StudentProfile | null>(null);
-  const [searchResult, setSearchResult] = useState<OpportunitiesResult | null>(null);
+  const [studentProfile, setStudentProfileState] = useState<StudentProfile | null>(null);
+  const [searchResult, setSearchResultState] = useState<OpportunitiesResult | null>(null);
 
   useEffect(() => {
     let id = sessionStorage.getItem("opportunify_session_id");
@@ -23,7 +23,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
       sessionStorage.setItem("opportunify_session_id", id);
     }
     setSessionId(id);
+
+    try {
+      const savedProfile = sessionStorage.getItem("opportunify_profile");
+      if (savedProfile) setStudentProfileState(JSON.parse(savedProfile));
+
+      const savedResult = sessionStorage.getItem("opportunify_result");
+      if (savedResult) setSearchResultState(JSON.parse(savedResult));
+    } catch {
+      // Ignore parse errors from corrupt storage
+    }
   }, []);
+
+  const setStudentProfile = (profile: StudentProfile) => {
+    setStudentProfileState(profile);
+    sessionStorage.setItem("opportunify_profile", JSON.stringify(profile));
+  };
+
+  const setSearchResult = (result: OpportunitiesResult) => {
+    setSearchResultState(result);
+    sessionStorage.setItem("opportunify_result", JSON.stringify(result));
+  };
 
   return (
     <AppContext.Provider
