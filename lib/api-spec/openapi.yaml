@@ -3,13 +3,22 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Opportunify API - Personalized internship and scholarship finder
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: opportunities
+    description: Internship and scholarship opportunities
+  - name: student
+    description: Student profile and preferences
+  - name: resume
+    description: Resume analysis and ATS scoring
+  - name: stats
+    description: Platform statistics
+
 paths:
   /healthz:
     get:
@@ -24,6 +33,169 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /opportunities/search:
+    post:
+      operationId: searchOpportunities
+      tags: [opportunities]
+      summary: Search opportunities based on student profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentProfile"
+      responses:
+        "200":
+          description: Matched opportunities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpportunitiesResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /opportunities/{id}:
+    get:
+      operationId: getOpportunity
+      tags: [opportunities]
+      summary: Get a single opportunity by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Opportunity details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Opportunity"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /opportunities/saved:
+    get:
+      operationId: getSavedOpportunities
+      tags: [opportunities]
+      summary: Get all saved opportunities for a session
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of saved opportunities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedOpportunity"
+
+  /opportunities/save:
+    post:
+      operationId: saveOpportunity
+      tags: [opportunities]
+      summary: Save an opportunity for a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveOpportunityRequest"
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedOpportunity"
+
+  /opportunities/save/{id}:
+    delete:
+      operationId: unsaveOpportunity
+      tags: [opportunities]
+      summary: Remove a saved opportunity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /resume/analyze:
+    post:
+      operationId: analyzeResume
+      tags: [resume]
+      summary: Analyze resume text for ATS compatibility and get suggestions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumeAnalysisRequest"
+      responses:
+        "200":
+          description: Resume analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeAnalysis"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats/platform:
+    get:
+      operationId: getPlatformStats
+      tags: [stats]
+      summary: Get platform statistics
+      responses:
+        "200":
+          description: Platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformStats"
+
+  /stats/categories:
+    get:
+      operationId: getCategoryBreakdown
+      tags: [stats]
+      summary: Get opportunities breakdown by category
+      responses:
+        "200":
+          description: Category breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryStat"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +206,343 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    StudentProfile:
+      type: object
+      properties:
+        gpa:
+          type: number
+          description: GPA on a 4.0 scale
+        year:
+          type: string
+          enum: [freshman, sophomore, junior, senior, graduate]
+          description: Current academic year
+        creditsCompleted:
+          type: integer
+          description: Number of credits completed
+        major:
+          type: string
+          description: Field of study or major
+        skills:
+          type: array
+          items:
+            type: string
+          description: List of skills the student has
+        preferredLocation:
+          type: string
+          description: Preferred location (city, state, or remote)
+        opportunityType:
+          type: string
+          enum: [internship, scholarship, both]
+          description: Type of opportunities to search for
+        sessionId:
+          type: string
+          description: Client session identifier
+      required:
+        - gpa
+        - year
+        - creditsCompleted
+        - major
+        - skills
+        - opportunityType
+
+    Opportunity:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [internship, scholarship]
+        title:
+          type: string
+        organization:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+        skills:
+          type: array
+          items:
+            type: string
+        deadline:
+          type: ["string", "null"]
+        amount:
+          type: ["string", "null"]
+          description: For scholarships - award amount
+        salary:
+          type: ["string", "null"]
+          description: For internships - pay range
+        url:
+          type: string
+        category:
+          type: string
+        minGpa:
+          type: ["number", "null"]
+        eligibleYears:
+          type: array
+          items:
+            type: string
+        minCredits:
+          type: ["integer", "null"]
+        isRemote:
+          type: boolean
+        competitiveness:
+          type: string
+          enum: [low, medium, high, very_high]
+          description: How competitive this opportunity is
+        matchScore:
+          type: number
+          description: 0-100 match score for this student
+        interviewLikelihood:
+          type: number
+          description: 0-100 likelihood of getting an interview
+        matchReasons:
+          type: array
+          items:
+            type: string
+          description: Why this opportunity matches this student
+        gapAreas:
+          type: array
+          items:
+            type: string
+          description: Areas where student falls short
+      required:
+        - id
+        - type
+        - title
+        - organization
+        - location
+        - description
+        - requirements
+        - skills
+        - url
+        - category
+        - isRemote
+        - competitiveness
+        - matchScore
+        - interviewLikelihood
+        - matchReasons
+        - gapAreas
+        - eligibleYears
+
+    OpportunitiesResult:
+      type: object
+      properties:
+        opportunities:
+          type: array
+          items:
+            $ref: "#/components/schemas/Opportunity"
+        totalFound:
+          type: integer
+        topMatchScore:
+          type: number
+        profileStrength:
+          type: integer
+          description: 0-100 overall profile strength
+        profileInsights:
+          type: array
+          items:
+            type: string
+          description: Tips to improve the profile
+      required:
+        - opportunities
+        - totalFound
+        - topMatchScore
+        - profileStrength
+        - profileInsights
+
+    SaveOpportunityRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        opportunityId:
+          type: string
+        opportunityType:
+          type: string
+          enum: [internship, scholarship]
+        title:
+          type: string
+        organization:
+          type: string
+      required:
+        - sessionId
+        - opportunityId
+        - opportunityType
+        - title
+        - organization
+
+    SavedOpportunity:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: string
+        opportunityId:
+          type: string
+        opportunityType:
+          type: string
+        title:
+          type: string
+        organization:
+          type: string
+        savedAt:
+          type: string
+      required:
+        - id
+        - sessionId
+        - opportunityId
+        - opportunityType
+        - title
+        - organization
+        - savedAt
+
+    ResumeAnalysisRequest:
+      type: object
+      properties:
+        resumeText:
+          type: string
+          description: Raw text content of the resume
+        targetRole:
+          type: string
+          description: Target role or opportunity title
+        studentProfile:
+          $ref: "#/components/schemas/StudentProfile"
+      required:
+        - resumeText
+
+    ResumeAnalysis:
+      type: object
+      properties:
+        atsScore:
+          type: integer
+          description: ATS compatibility score 0-100
+        isAtsFriendly:
+          type: boolean
+        overallFeedback:
+          type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        weaknesses:
+          type: array
+          items:
+            type: string
+        suggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResumeSuggestion"
+        keywordsFound:
+          type: array
+          items:
+            type: string
+        keywordsMissing:
+          type: array
+          items:
+            type: string
+        sectionScores:
+          type: array
+          items:
+            $ref: "#/components/schemas/SectionScore"
+      required:
+        - atsScore
+        - isAtsFriendly
+        - overallFeedback
+        - strengths
+        - weaknesses
+        - suggestions
+        - keywordsFound
+        - keywordsMissing
+        - sectionScores
+
+    ResumeSuggestion:
+      type: object
+      properties:
+        priority:
+          type: string
+          enum: [critical, high, medium, low]
+        category:
+          type: string
+        suggestion:
+          type: string
+        impact:
+          type: string
+      required:
+        - priority
+        - category
+        - suggestion
+        - impact
+
+    SectionScore:
+      type: object
+      properties:
+        section:
+          type: string
+        score:
+          type: integer
+        feedback:
+          type: string
+      required:
+        - section
+        - score
+        - feedback
+
+    PlatformStats:
+      type: object
+      properties:
+        totalInternships:
+          type: integer
+        totalScholarships:
+          type: integer
+        totalOrganizations:
+          type: integer
+        averageMatchScore:
+          type: number
+        studentsHelped:
+          type: integer
+      required:
+        - totalInternships
+        - totalScholarships
+        - totalOrganizations
+        - averageMatchScore
+        - studentsHelped
+
+    CategoryStat:
+      type: object
+      properties:
+        category:
+          type: string
+        internships:
+          type: integer
+        scholarships:
+          type: integer
+        avgMatchScore:
+          type: number
+      required:
+        - category
+        - internships
+        - scholarships
+        - avgMatchScore
